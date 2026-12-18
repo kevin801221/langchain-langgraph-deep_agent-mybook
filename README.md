@@ -10,6 +10,19 @@
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.3.5-1C3C3C)
 ![Deep Agents](https://img.shields.io/badge/deepagents-0.7.53-7C3AED)
 
+## [阿琴的四十五分鐘｜十二堂故事實作課](STORY.md)
+
+> 阿岑把三張合照攤在磨豆機旁邊。<br>
+> 「我們一年辦三次內訓，你猜她上了幾次？」<br>
+> 「三次啊。」<br>
+> 「我也這樣填。昨天她打來，問我今年可不可以讓她上一次。」
+
+你是半頁咖啡的工程師小安。明早九點以前，你得弄清楚為什麼三家店碰到麻煩，最後都會打給同一個人。
+
+**[先玩序章，選一句你會回的訊息](STORY.md)**　·　[讀第 1 回](notebooks/Lab01_simple_graph.ipynb)　·　[直接試第 6 回物流危機](notebooks/Lab06_durable_dispatch.ipynb)　·　[拿 45 分鐘教案](STORY.md#帶進教室)
+
+---
+
 > 市面上多數教材只教 agent 技術堆疊的「其中一層」,而且片段化。
 > 這本書把 **LangChain → LangGraph → Deep Agents** 三層**縱向打通**:
 > 讀完你不只會「用」harness,還能**拆開它、客製它、除錯它、把它送上線**。
@@ -82,7 +95,7 @@ flowchart LR
 - **想串企業系統**　從 [Lab 05](notebooks/Lab05_mcp_inventory.ipynb) 啟動兩個 MCP 倉庫服務，再到 [Lab 06](notebooks/Lab06_durable_dispatch.ipynb) 模擬託運單建好卻收不到回覆的情況。
 - **想判斷範例還能不能用**　先看 [8 個 GitHub 專案的查核紀錄](trend-research/)，再跑 [Lab 08](notebooks/Lab08_research_brief.ipynb)，學會處理封存專案和互相矛盾的來源。
 
-## 🚀 快速開始
+## 快速開始
 
 ```bash
 # 1. 安裝 uv（本書一律用 uv 管套件）
@@ -97,7 +110,9 @@ uv run --locked jupyter lab notebooks/
 
 安裝後 Ch04–18 和 Lab 01–12 均可離線執行。Ch01–03、Ch05 的線上模式，以及 Lab 07、10、12 的 Gemini 選做段落需要安全設定 `GOOGLE_API_KEY`。選做段落預設關閉，填入 `MODEL_ID` 後才會傳送範例內容並產生費用。模型供應狀態請查 [Gemini 目錄](https://ai.google.dev/gemini-api/docs/models)。
 
-## 實作課｜從客服查詢到可稽核的決策
+## 《阿琴的四十五分鐘》技術索引
+
+[依故事順序閱讀](STORY.md#十二回目錄)，或依下表挑一份 Notebook 獨立練習。每回都能改動案例條件，對照不同選擇的後果。
 
 | 課堂活動 | 建議搭配 | 完成時能驗證什麼 |
 |---|---|---|
