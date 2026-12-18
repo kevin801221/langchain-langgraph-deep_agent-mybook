@@ -7,7 +7,7 @@
 > - 用 Ch5 的 Graph API 加上「專責節點」與條件邊，比一個籠統的 prompt 更可控。
 > - 理解這套流程如何用 system prompt 與專責節點，把模型約束在安全的軌道上。
 >
-> **使用版本**：前半（LangGraph 版）用 `langgraph` 1.x、`langchain`、`langchain-google-genai`；後半補強（17.7–17.12，Deep Agents 版）用 `deepagents` 0.6.x、`langchain-community`、`langchain-anthropic`、`sqlalchemy`。配套 notebook 用內建 `sqlite3` 建真資料庫、用離線假 SQL 生成示範**流程**，免 API key；Deep Agents 版需 `ANTHROPIC_API_KEY`，配套 notebook 有可跑版本。
+> **使用版本**：前半（LangGraph 版）用 `langgraph` 1.x、`langchain`、`langchain-google-genai`；後半補強（17.7–17.12，Deep Agents 版）用 `deepagents` 0.7.53、`langchain-community`、`langchain-anthropic`、`sqlalchemy`。配套 notebook 用內建 `sqlite3` 建真資料庫、用離線假 SQL 生成示範**流程**，免 API key；Deep Agents 版需 `ANTHROPIC_API_KEY`，配套 Notebook 僅示範離線 SQLite 流程。
 
 ---
 
@@ -99,7 +99,9 @@ SYSTEM = (
 
 ## 17.6 為什麼不直接用 prebuilt？
 
-> 提示：以下 17.7–17.12 是本章的「往上一層」補強。前面六節我們在 **LangGraph** 把 SQL agent 一根根接線、把每道防線焊進結構；接下來改用 **Deep Agents** 的高階組裝，看同一件事怎麼用 `create_deep_agent` 加上 `memory` 與 `skills` 寫成。這幾節用的是 `deepagents 0.6.x`，需要 `ANTHROPIC_API_KEY`（配套 notebook 有可跑版本）；只想看結構與簽名的話免金鑰。
+> **維護提醒**：`langchain-community` [已公告停止積極維護](https://github.com/langchain-ai/langchain-community/issues/674)。以下保留 SQLDatabaseToolkit 作為既有專案的閱讀範例。新課程可從 [Ch17 的 sqlite3 實作](../notebooks/Ch17_SQLagent.ipynb) 出發，搭配 [Lab 02](../notebooks/Lab02_order_tool.ipynb) 將固定的參數化查詢包成工具，避免把任意 SQL 執行權交給模型。
+
+> 提示：以下 17.7–17.12 是本章的「往上一層」補強。前面六節我們在 **LangGraph** 把 SQL agent 一根根接線、把每道防線焊進結構；接下來改用 **Deep Agents** 的高階組裝，看同一件事怎麼用 `create_deep_agent` 加上 `memory` 與 `skills` 寫成。這幾節用的是 `deepagents 0.7.53`，需要 `ANTHROPIC_API_KEY`（配套 Notebook 僅示範離線 SQLite 流程）；只想看結構與簽名的話免金鑰。
 
 LangChain 的 prebuilt SQL agent 上手快，但行為全靠 system prompt 約束。當你需要**更高的控制度**——強制某些步驟一定發生、在特定點插入人工核可、對不同查詢類型走不同路徑——就值得像本章這樣在 LangGraph 裡自訂。這再次呼應全書主軸：高階抽象快，但要精準控制就下沉到 LangGraph（Ch2）。
 
@@ -114,7 +116,7 @@ LangChain 的 prebuilt SQL agent 上手快，但行為全靠 system prompt 約�
 ```python
 import os
 
-from deepagents import create_deep_agent
+from deepagents import create_deep_agent, FilesystemPermission
 from deepagents.backends import FilesystemBackend
 from langchain.chat_models import init_chat_model
 from langchain_community.agent_toolkits import SQLDatabaseToolkit
@@ -127,7 +129,7 @@ def create_sql_deep_agent():
 
     # 連 Chinook 資料庫；sample_rows_in_table_info=3 會在 schema 裡附 3 列範例資料
     db_path = os.path.join(base_dir, "chinook.db")
-    db = SQLDatabase.from_uri(f"sqlite:///{db_path}", sample_rows_in_table_info=3)
+    db = SQLDatabase.from_uri(f"sqlite:///file:{db_path}?mode=ro&uri=true", sample_rows_in_table_info=3)
 
     # 同一個模型既給 toolkit（產 query / 檢查）用，也給 agent 推理用
     model = init_chat_model("anthropic:claude-sonnet-4-5", temperature=0)
@@ -139,10 +141,11 @@ def create_sql_deep_agent():
     agent = create_deep_agent(
         model=model,
         tools=sql_tools,                              # ← LangChain 的 SQL 工具，當「附加」工具
-        memory=["./AGENTS.md"],                       # ← always-loaded：身份與唯讀安全規則
-        skills=["./skills/"],                         # ← on-demand：query-writing / schema-exploration
-        subagents=[],                                 # 本例不需要 subagent
-        backend=FilesystemBackend(root_dir=base_dir),  # ← 用真實磁碟當後端，skills/AGENTS.md 從這讀
+        memory=["/AGENTS.md"],                       # ← always-loaded：身份與唯讀安全規則
+        skills=["/skills/"],                         # ← on-demand：query-writing / schema-exploration
+        # 禁止內建檔案工具改寫教材。SQL 工具另由 SQLite 的 mode=ro 限制主資料庫。
+        permissions=[FilesystemPermission(operations=["write"], paths=["/**"], mode="deny")],
+        backend=FilesystemBackend(root_dir=base_dir, virtual_mode=True),  # ← 用真實磁碟當後端，skills/AGENTS.md 從這讀
     )
     return agent
 ```
@@ -190,9 +193,11 @@ print(result["messages"][-1].content)
 
 抽象高度由左到右遞增：程式碼從幾百行降到幾行，但你把「控制」換成了「對 harness 的信任」。要強制步驟一定發生、要在某點 `interrupt` 人工核可，仍然是最左邊的 LangGraph 最穩；要快速搭一個會規劃、會查、會存中間結果的 SQL 助理，最右邊最省事。
 
-## 17.9 用 AGENTS.md memory 寫死唯讀安全規則（只允許 SELECT）
+> **0.7.53 實驗**：[研究助理的寫入權限](../notebooks/Lab04_report_permissions.ipynb) 會實際驗證允許和拒絕兩種寫入。預設設定下，`subagents=[]` 仍可能加入 general-purpose 子代理。檔案規則只涵蓋內建檔案工具，SQL 連線另需限制。SQLite 的唯讀模式只保護開啟的主資料庫，正式系統還需限制可用 SQL、可讀資料和執行資源。
 
-17.1 講過：**危險操作的防線不能只靠 prompt 拜託。** 在 LangGraph 版我們把 `select` 檢查焊進 `run_query`。在 Deep Agents 版，`memory=["./AGENTS.md"]` 是另一條防線——`AGENTS.md` 是 **always-loaded** 的記憶檔，每次對話都會被塞進 context，等於 agent 的「身份證 + 法規手冊」。把唯讀規則寫進去，模型每一步都看得到它。
+## 17.9 用 AGENTS.md 說明唯讀查詢規則（只允許 SELECT）
+
+17.1 講過：**危險操作的防線不能只靠 prompt 拜託。** 在 LangGraph 版我們把 `select` 檢查焊進 `run_query`。在 Deep Agents 版，`memory=["/AGENTS.md"]` 是另一條防線——`AGENTS.md` 是 **always-loaded** 的記憶檔，每次對話都會被塞進 context，等於 agent 的「身份證 + 法規手冊」。把唯讀規則寫進去，模型每一步都看得到它。
 
 `AGENTS.md` 的安全規則段落是這樣寫的：
 
@@ -268,9 +273,9 @@ description: Lists tables, describes columns and data types, identifies foreign
 
 注意 `description` 裡那串 **「Use when the user asks to ...」**——它列出一堆具體觸發語境（query a database、write SQL、retrieve data...）。寫得越具體，模型越能在對的時機把這份 skill 拉進來。frontmatter 之後才是真正的工作流程內容（簡單查詢五步、複雜查詢先 `write_todos` 規劃、JOIN 範例、錯誤復原指南），那些**只有被觸發時才進 context**。
 
-`skills=["./skills/"]` 載入時，`SkillsMiddleware` 會掃這個目錄、把每個 `SKILL.md` 的 `description` 注入 agent 的可用技能清單。這就是用幾乎零 token 成本掛載深度領域知識的辦法——更完整的機制在 Ch36 細講。
+`skills=["/skills/"]` 載入時，`SkillsMiddleware` 會掃這個目錄、把每個 `SKILL.md` 的 `description` 注入 agent 的可用技能清單。這就是用幾乎零 token 成本掛載深度領域知識的辦法——更完整的機制在 Ch36 細講。
 
-> 💡 **冷知識** —— skills 用 `FilesystemBackend(root_dir=base_dir)` 從**真實磁碟**讀。換句話說，你不改一行 Python，光是新增一個 `skills/report-formatting/SKILL.md` 檔，就替 agent 加了一項新本事——這是「用檔案而非程式碼擴充 agent」的設計，也是 deepagents 跟 `deepagents-code`（`dcode` CLI）共用的同一套 skills 格式。
+> 💡 **冷知識** —— skills 用 `FilesystemBackend(root_dir=base_dir, virtual_mode=True)` 從**真實磁碟**讀。換句話說，你不改一行 Python，光是新增一個 `skills/report-formatting/SKILL.md` 檔，就替 agent 加了一項新本事——這是「用檔案而非程式碼擴充 agent」的設計，也是 deepagents 跟 `deepagents-code`（`dcode` CLI）共用的同一套 skills 格式。
 
 ## 17.11 用 write_todos 拆解多表 JOIN 的複雜分析問題
 
@@ -299,7 +304,7 @@ write_todos:
 - **`sample_rows_in_table_info` 在敏感庫直接漏資料**：它讓 `sql_db_schema` 附真實範例列，準確度大增，但等於把幾筆真資料送進 LLM context（與 trace、log）。敏感資料庫請調小或關掉，或先做去識別化。
 - **以為 `sql_db_query_checker` 是安全閘**：它是「**語法／常見錯誤**」檢查（靠 LLM），不是權限檢查，擋不住惡意的 `DROP`。安全靠帳號權限與工具層，別把 `query_checker` 當防火牆。
 - **沒鎖 LIMIT，一條查詢撈爆**：`AGENTS.md` 寫了「預設 LIMIT 5」，但模型可能忽略。對 production 在 DB 端設 `statement_timeout` 與結果列數上限，必要時接 Ch11 的 `interrupt` 對大查詢人工核可——和 17.4 的精神相同。
-- **版本與相依沒鎖死**：官方範例 `uv.lock` 鎖在 `deepagents 0.4.4`，書中以 `deepagents 0.6.x` 為準；不同版的內建工具與參數可能有出入（例如 `model=None` 已 deprecated，**範例一律明確傳模型**）。安裝用 uv：`uv add deepagents langchain-community sqlalchemy`，並記得 `chinook.db` 是 gitignored、要另外 `curl` 下載。
+- **版本與相依沒鎖死**：官方範例 `uv.lock` 鎖在 `deepagents 0.4.4`，書中以 `deepagents 0.7.53` 為準；不同版的內建工具與參數可能有出入（例如 `model=None` 已 deprecated，**範例一律明確傳模型**）。安裝用 uv：`uv add deepagents langchain-community sqlalchemy`，並記得 `chinook.db` 是 gitignored、要另外 `curl` 下載。
 
 ---
 
@@ -313,13 +318,13 @@ write_todos:
 
 ## 本章小結
 
-SQL agent 是極實用但有風險的應用——它要執行模型產生的 SQL。第一原則是**安全**：資料庫權限最小化、唯讀、把防線寫進程式而非只靠 prompt。我們用 Ch5 的 Graph API 把流程拆成專責節點（list_tables → get_schema → generate → check → run_query），用唯讀工具與檢查節點構築結構性防線，並可在執行前接 Ch11 的人工關卡。相較於 prebuilt SQL agent 全靠 prompt 約束，在 LangGraph 自訂讓你獲得「強制步驟、插入核可、分流查詢」的控制度——這正是 Ch2 說的「要精準控制就下沉」。本章後半（17.7–17.12）再往上一層：用 **`create_deep_agent`** 把同一件事用高階組裝寫出來——`tools=` 直接吃 LangChain 的 `SQLDatabaseToolkit`、`memory=["./AGENTS.md"]` 掛 always-loaded 的唯讀安全規則、`skills=["./skills/"]` 用 **progressive disclosure** 按需載入 query-writing 與 schema-exploration 工作流、內建 `write_todos` 拆解多表 JOIN。**抽象越高、程式碼越少，但「模型再不聽話也越不過去」的硬防線（唯讀帳號、工具層檢查）在任何一層都不能省**——這是 SQL agent 唯一不可妥協的原則。至此 Part I 只剩最後一塊拼圖：替你辛苦打造的 agent 寫測試，確保它改了不會壞。
+SQL agent 是極實用但有風險的應用——它要執行模型產生的 SQL。第一原則是**安全**：資料庫權限最小化、唯讀、把防線寫進程式而非只靠 prompt。我們用 Ch5 的 Graph API 把流程拆成專責節點（list_tables → get_schema → generate → check → run_query），用唯讀工具與檢查節點構築結構性防線，並可在執行前接 Ch11 的人工關卡。相較於 prebuilt SQL agent 全靠 prompt 約束，在 LangGraph 自訂讓你獲得「強制步驟、插入核可、分流查詢」的控制度——這正是 Ch2 說的「要精準控制就下沉」。本章後半（17.7–17.12）再往上一層：用 **`create_deep_agent`** 把同一件事用高階組裝寫出來——`tools=` 直接吃 LangChain 的 `SQLDatabaseToolkit`、`memory=["/AGENTS.md"]` 掛 always-loaded 的唯讀安全規則、`skills=["/skills/"]` 用 **progressive disclosure** 按需載入 query-writing 與 schema-exploration 工作流、內建 `write_todos` 拆解多表 JOIN。**抽象越高、程式碼越少，但「模型再不聽話也越不過去」的硬防線（唯讀帳號、工具層檢查）在任何一層都不能省**——這是 SQL agent 唯一不可妥協的原則。至此 Part I 只剩最後一塊拼圖：替你辛苦打造的 agent 寫測試，確保它改了不會壞。
 
 ## 延伸閱讀 / 練習
 
-1. **離線流程版**：用內建 `sqlite3` 建一個玩具資料庫，把「SQL 生成」用一個寫死的 `SELECT` 取代（不呼叫 LLM），跑通 list_tables → run_query 的流程（配套 notebook 有可跑版本，免 API key）。
+1. **離線流程版**：用內建 `sqlite3` 建一個玩具資料庫，把「SQL 生成」用一個寫死的 `SELECT` 取代（不呼叫 LLM），跑通 list_tables → run_query 的流程（配套 Notebook 僅示範離線 SQLite 流程，免 API key）。
 2. **加防線**：在 `run_query` 裡擋掉 `;`（多語句）與非 `SELECT`，丟幾個惡意查詢測試它擋得住。
 3. **加人工關卡**：對「撈超過 N 列」的查詢用 Ch11 的 `interrupt` 暫停請人核准。
-4. **Deep Agent 版實作**：`curl` 下載 `chinook.db`，照 17.7 用 `create_deep_agent(model, tools=SQLDatabaseToolkit(...).get_tools(), memory=["./AGENTS.md"], skills=["./skills/"], backend=FilesystemBackend(...))` 跑起來，分別問一個簡單問題與「哪位員工在哪些國家賺最多錢？」，比較有沒有觸發 `write_todos`（需 `ANTHROPIC_API_KEY`，配套 notebook 有可跑版本）。
+4. **Deep Agent 版實作**：`curl` 下載 `chinook.db`，照 17.7 用 `create_deep_agent(model, tools=SQLDatabaseToolkit(...).get_tools(), memory=["/AGENTS.md"], skills=["/skills/"], backend=FilesystemBackend(...))` 跑起來，分別問一個簡單問題與「哪位員工在哪些國家賺最多錢？」，比較有沒有觸發 `write_todos`（需 `ANTHROPIC_API_KEY`，配套 Notebook 僅示範離線 SQLite 流程）。
 5. **設計一個新 skill**：在 `skills/` 下新增一個 `report-formatting/SKILL.md`，frontmatter 的 `description` 寫好「何時該用我」的觸發條件，內容寫成「把查詢結果整理成 markdown 表格」的工作流；不改任何 Python，驗證 agent 會在對的時機把它載進來（progressive disclosure，對應 Ch36）。
 6. **思考題**：為什麼「把唯讀寫進工具程式 / 資料庫帳號」比「在 `AGENTS.md` memory 寫『請只讀取』」更可靠？always-loaded memory 既然每輪都看得到，為何仍不算「圍欄」？如果三層（DB 權限、工具層檢查、`AGENTS.md`）都做，是多餘還是必要？

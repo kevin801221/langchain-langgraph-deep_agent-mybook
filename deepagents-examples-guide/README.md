@@ -4,6 +4,8 @@
 
 > 撰寫慣例：繁體中文正文、技術術語保留英文；每篇結構為「引言 → 全貌架構 → 環境安裝 → ★核心程式碼逐段導讀★ → Deep Agents 能力對照 → 怎麼跑 → 延伸 → 小結」。
 
+> 這些導讀保留各範例撰寫時的版本與相依套件。實作前請對照 [上游範例](https://github.com/langchain-ai/deepagents/tree/main/examples) 的個別鎖檔。使用本書的 0.7.53 環境時，可先跑 [檔案權限實驗](../notebooks/Lab04_report_permissions.ipynb)，觀察允許與拒絕兩種結果。
+
 ## 索引（依官方分類）
 
 ### 🔬 Research（研究）

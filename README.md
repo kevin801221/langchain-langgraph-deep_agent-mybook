@@ -5,9 +5,10 @@
 ![GitHub Repo stars](https://img.shields.io/github/stars/kevin801221/langchain-langgraph-deep_agent-mybook?style=social)
 ![Code License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)
 ![Text License: CC BY-NC 4.0](https://img.shields.io/badge/Text-CC%20BY--NC%204.0-lightgrey.svg)
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![LangChain](https://img.shields.io/badge/LangChain-1.x-1C3C3C)
-![Deep Agents](https://img.shields.io/badge/deepagents-0.6.x-7C3AED)
+![Python](https://img.shields.io/badge/Python-3.11–3.13-3776AB?logo=python&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-1.7.0-1C3C3C)
+![LangGraph](https://img.shields.io/badge/LangGraph-1.3.5-1C3C3C)
+![Deep Agents](https://img.shields.io/badge/deepagents-0.7.53-7C3AED)
 
 > 市面上多數教材只教 agent 技術堆疊的「其中一層」,而且片段化。
 > 這本書把 **LangChain → LangGraph → Deep Agents** 三層**縱向打通**:
@@ -52,7 +53,7 @@ flowchart LR
 |---|---|---|
 | **講法** | 按功能點狀講解,各層割裂 | 三層**縱向打通**,看得到 `create_agent` 背後展開成什麼 graph |
 | **出問題時** | 不知道為什麼,只能卡住 | 教你**拆開 harness 除錯、客製、送上線** |
-| **程式碼** | 片段、英文 | **18 個可跑 notebook**,繁中新手友好註解,版本鎖定可重現 |
+| **程式碼** | 片段、英文 | **18 章 + 4 個實作 notebook**,繁中新手友好註解,版本鎖定可重現 |
 | **踩坑** | 自己踩雷 | 🩸 **血淚教訓** callout,真實會痛的雷先幫你標好 |
 
 ## 👤 適合誰
@@ -70,7 +71,7 @@ flowchart LR
 | 內容 | 說明 |
 |---|---|
 | 📖 [`manuscript/`](manuscript/) | **Ch01–18 正文**(繁體中文),每章:本章目標 → 概念圖解 → 最小可跑範例 → 常見坑 → 小結 → 練習 |
-| 📓 [`notebooks/`](notebooks/) | **18 個配套 Jupyter notebook**,cell-by-cell 可跑、新手友好註解、附 `draw_ascii`/`draw_mermaid` 拓樸圖 |
+| 📓 [`notebooks/`](notebooks/) | **18 個章節 Notebook 與 4 個實作**,cell-by-cell 可跑、新手友好註解、附 `draw_ascii`/`draw_mermaid` 拓樸圖 |
 | 🔬 [`deepagents-examples-guide/`](deepagents-examples-guide/) | **16 篇** LangChain 官方 Deep Agents 範例的**逐段(line-by-line)導讀** |
 
 > 四種具名 callout 穿插全書:🩸 血淚教訓、💡 冷知識、⏱ 三秒判斷、🪞 對照閱讀(同件事在三層分別怎麼做)。
@@ -81,18 +82,39 @@ flowchart LR
 # 1. 安裝 uv（本書一律用 uv 管套件）
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# 2. 建環境並裝套件
-uv venv && source .venv/bin/activate
-uv pip install langgraph langchain "langchain[google-genai]" grandalf jupyter
+# 2. 在專案根目錄重建教學環境（建議 Python 3.12）
+uv sync --locked --python 3.12
 
-# 3. 設金鑰（本書範例一律用 Gemini）
-export GOOGLE_API_KEY="你的金鑰"
-
-# 4. 開 notebook
-jupyter lab notebooks/
+# 3. 啟動 JupyterLab
+uv run --locked jupyter lab notebooks/
 ```
 
-> 機制類程式碼（state、reducer、拓樸圖…）**免金鑰即可跑**;需呼叫 LLM 的部分標明「設好金鑰即可跑」。
+Ch04–18 和四份 Lab 都可離線執行。Ch01–03 與 Ch05 的線上模式需要在啟動前安全設定 `GOOGLE_API_KEY`。模型供應狀態請查 [Gemini 目錄](https://ai.google.dev/gemini-api/docs/models)。
+
+## 實作課｜從客服查詢到可稽核的決策
+
+| 課堂活動 | 建議搭配 | 完成時能驗證什麼 |
+|---|---|---|
+| [01 最小條件圖](notebooks/Lab01_simple_graph.ipynb) | Ch04–05 | 固定亂數測到兩條路徑，含 0.5 邊界 |
+| [02 多店客服查單](notebooks/Lab02_order_tool.ipynb) | Ch02、18 | 同訂單號、不同登入身分，工具只讀到本店資料 |
+| [03 退款人工審核](notebooks/Lab03_refund_review.ipynb) | Ch08、11 | 兩筆申請反序核決，核准與拒絕各自回到正確案件 |
+| [04 研究助理的寫入權限](notebooks/Lab04_report_permissions.ipynb) | Ch17、18 | 草稿寫入成功，來源目錄的寫入遭拒 |
+
+Lab 01 翻譯改編自 [LangChain Academy](https://github.com/langchain-ai/langchain-academy/blob/c91e13b761d58623e331d4019ede9d24157b342d/module-1/simple-graph.ipynb)，原作 MIT 聲明保留於末格。Lab 02–04 為本書自編。Lab 02、04 使用腳本模型，讓課堂可以重現工具呼叫與錯誤。
+
+### 教師備課與升版
+
+2026-12-18 核對 PyPI 穩定版：[LangChain 1.7.0](https://pypi.org/project/langchain/1.7.0/)、[LangGraph 1.3.5](https://pypi.org/project/langgraph/1.3.5/)、[Deep Agents 0.7.53](https://pypi.org/project/deepagents/0.7.53/)。本次以 Python 3.12 驗證。
+
+```bash
+# 執行離線教材，輸出只留在記憶體
+uv run --locked python scripts/check_notebooks.py
+
+# 備課時查詢新版，不會改動鎖檔
+uv pip list --outdated
+```
+
+要升版時，先在 `pyproject.toml` 更新指定版本，執行 `uv lock`、`uv sync --locked`，再跑上面的測試。核對新版的工具輸入、狀態與權限行為後，將教材與鎖檔一起提交。線上章節需另外測試，注意模型費用。
 
 ---
 
@@ -152,9 +174,9 @@ _(也歡迎 ⭐ Star + 👀 Watch 本 repo,每次更新都會通知。)_
 ## ✍️ 撰寫約定
 
 - **語言**:繁體中文正文,技術術語保留英文(state、checkpointer、middleware、harness…)。
-- **套件管理**:一律 `uv`(`uv add` / `uv sync`;notebook 用 `!uv pip install`)。
-- **模型**:範例一律 **Gemini**(`gemini-2.5-flash`),並示範跨 provider 切換避免 lock-in。
-- **版本鎖定**:`langchain` 1.x、`langgraph`、`deepagents` 0.6.x;每章開頭標註版本,程式碼可重現。
+- **套件管理**:一律 `uv`（用 `uv sync --locked` 統一安裝，Notebook 只檢查版本）。
+- **模型**:線上 Notebook 以 **Gemini** 為主,並示範跨 provider 切換避免 lock-in。
+- **版本鎖定**:核心依賴見 [pyproject.toml](pyproject.toml)，完整解析結果見 [uv.lock](uv.lock)。
 
 ## 📜 授權（雙軌）
 
