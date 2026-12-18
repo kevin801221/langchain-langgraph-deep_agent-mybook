@@ -53,7 +53,7 @@ flowchart LR
 |---|---|---|
 | **講法** | 按功能點狀講解,各層割裂 | 三層**縱向打通**,看得到 `create_agent` 背後展開成什麼 graph |
 | **出問題時** | 不知道為什麼,只能卡住 | 教你**拆開 harness 除錯、客製、送上線** |
-| **程式碼** | 片段、英文 | **18 章 + 4 個實作 notebook**,繁中新手友好註解,版本鎖定可重現 |
+| **程式碼** | 片段、英文 | **18 章 + 12 個實作 Notebook**,繁中新手友好註解,版本鎖定可重現 |
 | **踩坑** | 自己踩雷 | 🩸 **血淚教訓** callout,真實會痛的雷先幫你標好 |
 
 ## 👤 適合誰
@@ -71,10 +71,16 @@ flowchart LR
 | 內容 | 說明 |
 |---|---|
 | 📖 [`manuscript/`](manuscript/) | **Ch01–18 正文**(繁體中文),每章:本章目標 → 概念圖解 → 最小可跑範例 → 常見坑 → 小結 → 練習 |
-| 📓 [`notebooks/`](notebooks/) | **18 個章節 Notebook 與 4 個實作**,cell-by-cell 可跑、新手友好註解、附 `draw_ascii`/`draw_mermaid` 拓樸圖 |
+| 📓 [`notebooks/`](notebooks/) | **18 個章節 Notebook 與 12 個實作**,cell-by-cell 可跑、新手友好註解、附 `draw_ascii`/`draw_mermaid` 拓樸圖 |
 | 🔬 [`deepagents-examples-guide/`](deepagents-examples-guide/) | **16 篇** LangChain 官方 Deep Agents 範例的**逐段(line-by-line)導讀** |
 
 > 四種具名 callout 穿插全書:🩸 血淚教訓、💡 冷知識、⏱ 三秒判斷、🪞 對照閱讀(同件事在三層分別怎麼做)。
+
+## 這期先玩哪一個專案？
+
+- **想用書稿備課**　[備課助理](projects/book_assistant/) 直接搜尋 18 章正文，列出原文、章節與行號。再用 [Lab 09](notebooks/Lab09_editorial_skills.ipynb) 統一術語、[Lab 10](notebooks/Lab10_rubric_revision.ipynb) 練習審稿。
+- **想串企業系統**　從 [Lab 05](notebooks/Lab05_mcp_inventory.ipynb) 啟動兩個 MCP 倉庫服務，再到 [Lab 06](notebooks/Lab06_durable_dispatch.ipynb) 模擬託運單建好卻收不到回覆的情況。
+- **想判斷範例還能不能用**　先看 [8 個 GitHub 專案的查核紀錄](trend-research/)，再跑 [Lab 08](notebooks/Lab08_research_brief.ipynb)，學會處理封存專案和互相矛盾的來源。
 
 ## 🚀 快速開始
 
@@ -89,7 +95,7 @@ uv sync --locked --python 3.12
 uv run --locked jupyter lab notebooks/
 ```
 
-Ch04–18 和四份 Lab 都可離線執行。Ch01–03 與 Ch05 的線上模式需要在啟動前安全設定 `GOOGLE_API_KEY`。模型供應狀態請查 [Gemini 目錄](https://ai.google.dev/gemini-api/docs/models)。
+安裝後 Ch04–18 和 Lab 01–12 均可離線執行。Ch01–03、Ch05 的線上模式，以及 Lab 07、10、12 的 Gemini 選做段落需要安全設定 `GOOGLE_API_KEY`。選做段落預設關閉，填入 `MODEL_ID` 後才會傳送範例內容並產生費用。模型供應狀態請查 [Gemini 目錄](https://ai.google.dev/gemini-api/docs/models)。
 
 ## 實作課｜從客服查詢到可稽核的決策
 
@@ -99,8 +105,16 @@ Ch04–18 和四份 Lab 都可離線執行。Ch01–03 與 Ch05 的線上模式�
 | [02 多店客服查單](notebooks/Lab02_order_tool.ipynb) | Ch02、18 | 同訂單號、不同登入身分，工具只讀到本店資料 |
 | [03 退款人工審核](notebooks/Lab03_refund_review.ipynb) | Ch08、11 | 兩筆申請反序核決，核准與拒絕各自回到正確案件 |
 | [04 研究助理的寫入權限](notebooks/Lab04_report_permissions.ipynb) | Ch17、18 | 草稿寫入成功，來源目錄的寫入遭拒 |
+| [05 雙倉庫存與調貨](notebooks/Lab05_mcp_inventory.ipynb) | Ch02、10 | 用 `langchain.mcp` 實際查詢兩倉，區分缺貨、未盤點與逾時 |
+| [06 可恢復的物流派單](notebooks/Lab06_durable_dispatch.ipynb) | Ch08、09、11 | SQLite 重開連線後恢復，重試沒有重複出單 |
+| [07 差旅補助知識庫](notebooks/Lab07_policy_rag.ipynb) | Ch16 | 限定角色與版本，引用原文，遇到衝突轉人工 |
+| [08 平行研究簡報](notebooks/Lab08_research_brief.ipynb) | Ch06、15 | LangGraph Send 分派任務，核對真實 GitHub 快照 |
+| [09 子代理與術語表](notebooks/Lab09_editorial_skills.ipynb) | Ch12、14 | 用 Deep Agents 的 task 委派校對，替換 SKILL.md 驗證譯名 |
+| [10 教材退修與評分](notebooks/Lab10_rubric_revision.ipynb) | Ch15、18 | RubricMiddleware 區分退修成功與耗盡次數 |
+| [11 PR 程式碼審查](notebooks/Lab11_pr_review.ipynb) | Ch05、18 | 比對 Python 語法樹，避免重複回報既有問題 |
+| [12 門市營運分析](notebooks/Lab12_sales_analytics.ipynb) | Ch17、18 | 結構化報表與參數化 SQL，核對退款、排名與帳戶隔離 |
 
-Lab 01 翻譯改編自 [LangChain Academy](https://github.com/langchain-ai/langchain-academy/blob/c91e13b761d58623e331d4019ede9d24157b342d/module-1/simple-graph.ipynb)，原作 MIT 聲明保留於末格。Lab 02–04 為本書自編。Lab 02、04 使用腳本模型，讓課堂可以重現工具呼叫與錯誤。
+Lab 01 翻譯改編自 [LangChain Academy](https://github.com/langchain-ai/langchain-academy/blob/c91e13b761d58623e331d4019ede9d24157b342d/module-1/simple-graph.ipynb)，原作 MIT 聲明保留於末格。Lab 02–12 為本書自編。Lab 02、04、09、10 的離線模型由腳本或規則控制，測試的是工具呼叫與流程行為。各實作的範圍、資料來源與限制見 [選題紀錄](trend-research/README.md)。
 
 ### 教師備課與升版
 
@@ -109,6 +123,13 @@ Lab 01 翻譯改編自 [LangChain Academy](https://github.com/langchain-ai/langc
 ```bash
 # 執行離線教材，輸出只留在記憶體
 uv run --locked python scripts/check_notebooks.py
+
+# 用書稿查問題，再執行備課助理測試
+uv run --locked python projects/book_assistant/ask.py "resume 重跑整個節點"
+uv run --locked python -m unittest discover -s projects/book_assistant -v
+
+# 查詢 GitHub 的專案維護訊號（需網路）
+uv run --locked python scripts/project_signals.py
 
 # 備課時查詢新版，不會改動鎖檔
 uv pip list --outdated
